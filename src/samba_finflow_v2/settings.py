@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -32,6 +33,13 @@ INSTALLED_APPS = [
     
     # custom apps
     'auth_app',
+    'caisse_app',
+    'chantier_app',
+    'client_app',
+    'directeur_app',
+    'secretaire_app',
+    'employee_app',
+    'services_app',
 ]
 
 if DEBUG:
@@ -102,6 +110,12 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+AUTH_USER_MODEL = "auth_app.User"
+
+LOGIN_URL = "auth_app:login"
+LOGIN_REDIRECT_URL = "auth_app:dg_dashboard"
+LOGOUT_REDIRECT_URL = "auth_app:login"
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
@@ -135,7 +149,5 @@ INTERNAL_IPS = [
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = "tailwind"
 CRISPY_TEMPLATE_PACK = "tailwind"
-
-import shutil
 
 NPM_BIN_PATH = shutil.which("npm") or "/usr/bin/npm"

@@ -1,0 +1,128 @@
+<form
+  method="post"
+  {% if membre %}
+    hx-post="{% url 'auth_app:personnel_edit' membre.pk %}"
+  {% else %}
+    hx-post="{% url 'auth_app:personnel_create' %}"
+  {% endif %}
+  hx-target="#personnel-table-container"
+  hx-swap="innerHTML"
+  class="space-y-5"
+>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    <div class="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700" role="alert">
+      {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if membre %}
+    <div class="flex items-center gap-3 rounded-xl bg-neutral-50 border border-neutral-200 px-4 py-3">
+      <div class="w-10 h-10 rounded-full bg-neutral-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+        {% if membre.first_name and membre.last_name %}{{ membre.first_name|slice:":1"|upper }}{{ membre.last_name|slice:":1"|upper }}{% else %}{{ membre.username|slice:":2"|upper }}{% endif %}
+      </div>
+      <div class="min-w-0">
+        <p class="text-sm font-semibold text-neutral-900 truncate">{{ membre.get_full_name|default:membre.username }}</p>
+        <p class="text-xs text-neutral-500 font-mono truncate">@{{ membre.username }}</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="flex items-start gap-2.5 rounded-xl bg-neutral-50 border border-neutral-200 px-4 py-3 text-xs text-neutral-600 leading-relaxed">
+      <svg class="w-4 h-4 text-[#a80f01] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+      </svg>
+      <span>L’identifiant et un mot de passe temporaire seront générés automatiquement à la création et affichés pour transmission.</span>
+    </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <label for="{{ form.first_name.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1.5">
+        Prénom
+      </label>
+      {{ form.first_name }}
+      {% if form.first_name.errors %}
+        <p class="mt-1 text-xs font-medium text-red-600">{{ form.first_name.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <label for="{{ form.last_name.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1.5">
+        Nom
+      </label>
+      {{ form.last_name }}
+      {% if form.last_name.errors %}
+        <p class="mt-1 text-xs font-medium text-red-600">{{ form.last_name.errors.0 }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <label for="{{ form.email.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1.5">
+        E-mail professionnel
+      </label>
+      {{ form.email }}
+      {% if form.email.errors %}
+        <p class="mt-1 text-xs font-medium text-red-600">{{ form.email.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <label for="{{ form.telephone.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1.5">
+        Téléphone
+      </label>
+      {{ form.telephone }}
+      {% if form.telephone.errors %}
+        <p class="mt-1 text-xs font-medium text-red-600">{{ form.telephone.errors.0 }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <label for="{{ form.role.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1.5">
+      Rôle interne
+    </label>
+    {{ form.role }}
+    {% if form.role.errors %}
+      <p class="mt-1 text-xs font-medium text-red-600">{{ form.role.errors.0 }}</p>
+    {% endif %}
+  </div>
+
+  <label for="{{ form.is_active.id_for_label }}" class="flex items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50/70 px-4 py-3 cursor-pointer hover:bg-neutral-100/70 transition-colors">
+    <div>
+      <p class="text-sm font-semibold text-neutral-900">Compte actif</p>
+      <p class="text-xs text-neutral-500">Autorise ce collaborateur à se connecter à l’ERP.</p>
+    </div>
+    {{ form.is_active }}
+  </label>
+
+  <div class="pt-3 border-t border-neutral-100 flex items-center justify-end gap-2.5">
+    <button
+      type="button"
+      @click="closeModal()"
+      class="h-10 px-4 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
+    >
+      Annuler
+    </button>
+    <button
+      type="submit"
+      class="sanba-btn-primary h-10 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-all cursor-pointer"
+    >
+      <span class="htmx-indicator hidden">
+        <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+        </svg>
+      </span>
+      {% if membre %}
+        <span>Enregistrer les modifications</span>
+      {% else %}
+        <span>Créer le compte</span>
+      {% endif %}
+    </button>
+  </div>
+</form>

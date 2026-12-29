@@ -1,0 +1,231 @@
+{% if oob_update %}
+  <!-- Mise à jour temps réel des compteurs KPI via HTMX OOB -->
+  <span id="kpi-total-employes" hx-swap-oob="true">{{ total_employes }}</span>
+  <span id="kpi-total-actifs" hx-swap-oob="true">{{ total_actifs }}</span>
+  <span id="kpi-total-inactifs" hx-swap-oob="true">{{ total_inactifs }}</span>
+  <span id="kpi-total-pending" hx-swap-oob="true">{{ total_pending_creds }}</span>
+  <span id="personnel-count-pill" hx-swap-oob="true">{{ total_employes }}</span>
+{% endif %}
+
+{% if created_user and raw_password %}
+  <!-- Bannière des identifiants temporaires générés -->
+  <div id="credentials-banner" hx-swap-oob="true" class="mb-6">
+    <div x-data="{ open: true }" x-show="open" x-transition class="rounded-2xl bg-neutral-950 text-white border border-[#a80f01]/50 shadow-lg p-5">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start gap-3.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#a80f01]/25 border border-[#a80f01]/50 text-[#ff8e82] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white">
+              Compte créé pour {{ created_user.get_full_name|default:created_user.username }}
+            </p>
+            <p class="mt-0.5 text-xs text-neutral-400">
+              Transmettez ces identifiants temporaires au collaborateur (un changement sera demandé à la 1re connexion).
+            </p>
+            <div class="mt-3.5 flex flex-wrap items-center gap-2.5">
+              <div class="inline-flex items-center gap-2 rounded-lg bg-white/10 border border-white/15 px-3 py-1.5">
+                <span class="text-[10px] uppercase tracking-wider text-neutral-400">Identifiant</span>
+                <code class="text-xs font-mono font-bold text-white">{{ created_user.username }}</code>
+                <button
+                  type="button"
+                  @click="copyText('{{ created_user.username|escapejs }}', 'Identifiant copié')"
+                  class="text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                  title="Copier l'identifiant"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="inline-flex items-center gap-2 rounded-lg bg-[#a80f01]/25 border border-[#a80f01]/50 px-3 py-1.5">
+                <span class="text-[10px] uppercase tracking-wider text-red-200/80">Mot de passe</span>
+                <code class="text-xs font-mono font-bold text-white">{{ raw_password }}</code>
+                <button
+                  type="button"
+                  @click="copyText('{{ raw_password|escapejs }}', 'Mot de passe copié')"
+                  class="text-red-200 hover:text-white transition-colors cursor-pointer"
+                  title="Copier le mot de passe"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="open = false"
+          class="text-neutral-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+          aria-label="Fermer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="overflow-x-auto">
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-neutral-200 bg-neutral-50/80 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+        <th class="py-3.5 pl-6 pr-4">Collaborateur</th>
+        <th class="py-3.5 px-4 hidden md:table-cell">Contact</th>
+        <th class="py-3.5 px-4">Rôle</th>
+        <th class="py-3.5 px-4">Statut</th>
+        <th class="py-3.5 px-4 hidden lg:table-cell">Créé le</th>
+        <th class="py-3.5 pl-4 pr-6 text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-neutral-100 text-sm">
+      {% for membre in personnel %}
+        <tr
+          x-show="matchesRow($el)"
+          data-search="{{ membre.get_full_name|default:''|lower }} {{ membre.username|lower }} {{ membre.email|default:''|lower }} {{ membre.telephone|default:''|lower }}"
+          data-role="{{ membre.role }}"
+          data-active="{% if membre.is_active %}active{% else %}inactive{% endif %}"
+          class="hover:bg-neutral-50/90 transition-colors"
+        >
+          <!-- Collaborateur -->
+          <td class="py-3.5 pl-6 pr-4">
+            <div class="flex items-center gap-3 min-w-[190px]">
+              {% if membre.photo_profil %}
+                <img
+                  src="{{ membre.photo_profil.url }}"
+                  alt="{{ membre.get_full_name|default:membre.username }}"
+                  class="w-9 h-9 rounded-full object-cover ring-1 ring-neutral-200 shrink-0"
+                >
+              {% else %}
+                <div class="w-9 h-9 rounded-full {% if membre.is_dg %}bg-[#a80f01] text-white{% else %}bg-neutral-900 text-white{% endif %} text-xs font-bold flex items-center justify-center shrink-0">
+                  {% if membre.first_name and membre.last_name %}
+                    {{ membre.first_name|slice:":1"|upper }}{{ membre.last_name|slice:":1"|upper }}
+                  {% else %}
+                    {{ membre.username|slice:":2"|upper }}
+                  {% endif %}
+                </div>
+              {% endif %}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="font-semibold text-neutral-900 truncate">
+                    {{ membre.get_full_name|default:membre.username }}
+                  </p>
+                  {% if membre == request.user %}
+                    <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 border border-neutral-200">Vous</span>
+                  {% endif %}
+                </div>
+                <p class="text-xs font-mono text-neutral-500 truncate">@{{ membre.username }}</p>
+              </div>
+            </div>
+          </td>
+
+          <!-- Contact -->
+          <td class="py-3.5 px-4 hidden md:table-cell">
+            <p class="text-neutral-800 text-xs font-medium truncate max-w-[220px]">{{ membre.email|default:"—" }}</p>
+            <p class="text-neutral-400 text-xs mt-0.5">{{ membre.telephone|default:"Aucun téléphone" }}</p>
+          </td>
+
+          <!-- Rôle -->
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            {% if membre.role == 'DG' or membre.is_superuser %}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#a80f01]/10 text-[#a80f01] border border-[#a80f01]/25">
+                {{ membre.get_role_display }}
+              </span>
+            {% elif membre.role == 'COMPTABLE' %}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-900 text-white">
+                {{ membre.get_role_display }}
+              </span>
+            {% elif membre.role == 'SECRETAIRE' %}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-800 border border-neutral-300">
+                {{ membre.get_role_display }}
+              </span>
+            {% else %}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
+                {{ membre.get_role_display }}
+              </span>
+            {% endif %}
+          </td>
+
+          <!-- Statut -->
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <div class="flex flex-col items-start gap-1">
+              {% if membre.is_active %}
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Actif
+                </span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-neutral-300"></span>
+                  Inactif
+                </span>
+              {% endif %}
+              {% if membre.must_change_credentials %}
+                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                  1re connexion
+                </span>
+              {% endif %}
+            </div>
+          </td>
+
+          <!-- Date de création -->
+          <td class="py-3.5 px-4 whitespace-nowrap hidden lg:table-cell text-xs text-neutral-500">
+            {{ membre.created_at|date:"d/m/Y" }}
+          </td>
+
+          <!-- Actions -->
+          <td class="py-3.5 pl-4 pr-6 whitespace-nowrap text-right">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                hx-get="{% url 'auth_app:personnel_edit' membre.pk %}"
+                hx-target="#modal-form-body"
+                hx-swap="innerHTML"
+                @click="openEditModal('Modifier {{ membre.get_full_name|default:membre.username|escapejs }}')"
+                class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-neutral-200 bg-white text-xs font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                title="Modifier ce profil"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/>
+                </svg>
+                <span class="hidden sm:inline">Modifier</span>
+              </button>
+
+              {% if membre != request.user %}
+                <button
+                  type="button"
+                  hx-post="{% url 'auth_app:personnel_toggle' membre.pk %}"
+                  hx-target="#personnel-table-container"
+                  hx-swap="innerHTML"
+                  class="inline-flex items-center justify-center h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer {% if membre.is_active %}border-neutral-200 bg-white text-neutral-500 hover:border-red-200 hover:bg-red-50 hover:text-[#a80f01]{% else %}border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100{% endif %}"
+                  title="{% if membre.is_active %}Désactiver ce compte{% else %}Réactiver ce compte{% endif %}"
+                >
+                  {% if membre.is_active %}Désactiver{% else %}Réactiver{% endif %}
+                </button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="6" class="py-14 px-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-neutral-100 border border-neutral-200 mx-auto flex items-center justify-center text-neutral-400 mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-neutral-900">Aucun collaborateur enregistré</p>
+            <p class="text-xs text-neutral-500 mt-1">Créez le premier compte interne pour démarrer.</p>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -5,8 +5,8 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', include('auth_app.urls', namespace='auth_app')),
 ]
-
 
 
 if settings.DEBUG:
@@ -16,3 +16,4 @@ if settings.DEBUG:
     # Fichiers médias et statiques en local
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += staticfiles_urlpatterns()
+    

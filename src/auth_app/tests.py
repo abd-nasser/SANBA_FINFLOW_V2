@@ -1,7 +1,13 @@
 # auth_app/tests.py
-from django.test import TestCase
+import json
+from unittest.mock import patch
+
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
+
 from .models import User, Role
+from .tasks import send_credentials_email_task
 
 
 class ChangeCredentialsTests(TestCase):
@@ -221,3 +227,142 @@ class ChangeCredentialsTests(TestCase):
         res = self.client.get(self.dg_url)
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, self.credentials_url)
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    DEFAULT_FROM_EMAIL="SANBA FinFlow <no-reply@sanba.local>",
+    SITE_BASE_URL="http://127.0.0.1:8000",
+)
+class CredentialsEmailTaskTests(TestCase):
+    def setUp(self):
+        self.dg = User.objects.create_user(
+            username="dg.mailer",
+            password="StrongPassword!2026",
+            first_name="Directeur",
+            last_name="General",
+            role=Role.DG,
+            must_change_credentials=False,
+        )
+        self.employe = User.objects.create_user(
+            username="jean.a1b2",
+            password="TempPassword!2026",
+            first_name="Jean",
+            last_name="Kouassi",
+            email="jean.kouassi@sanba.test",
+            role=Role.CHEF_CHANTIER,
+            must_change_credentials=True,
+        )
+        self.client_user = User.objects.create_user(
+            username="cli.c3d4",
+            password="TempClient!2026",
+            first_name="Moussa",
+            last_name="Ouedraogo",
+            email="moussa@client.test",
+            role=Role.CLIENT,
+            must_change_credentials=True,
+        )
+
+    def test_task_sends_html_and_text_email_for_internal_user(self):
+        result = send_credentials_email_task.run(
+            self.employe.pk,
+            "TempPass99",
+            login_url="http://127.0.0.1:8000/",
+        )
+        self.assertTrue(result)
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertEqual(msg.to, ["jean.kouassi@sanba.test"])
+        self.assertIn("ERP", msg.subject)
+        self.assertIn("Jean Kouassi", msg.body)
+        self.assertIn("jean.a1b2", msg.body)
+        self.assertIn("TempPass99", msg.body)
+        self.assertIn("http://127.0.0.1:8000/", msg.body)
+        self.assertEqual(len(msg.alternatives), 1)
+        html, mime = msg.alternatives[0]
+        self.assertEqual(mime, "text/html")
+        self.assertIn("#a80f01", html)
+        self.assertIn("jean.a1b2", html)
+        self.assertIn("TempPass99", html)
+
+    def test_task_works_for_client_portal_user(self):
+        result = send_credentials_email_task.run(self.client_user.pk, "ClientTemp88")
+        self.assertTrue(result)
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertIn("Portail Client", msg.subject)
+        self.assertIn("Moussa Ouedraogo", msg.body)
+        self.assertIn("cli.c3d4", msg.body)
+        self.assertIn("ClientTemp88", msg.body)
+        self.assertIn("http://127.0.0.1:8000/", msg.body)
+
+    def test_task_skips_missing_email_and_missing_user(self):
+        self.employe.email = ""
+        self.employe.save(update_fields=["email"])
+        self.assertFalse(send_credentials_email_task.run(self.employe.pk, "TempPass99"))
+        self.assertFalse(send_credentials_email_task.run(999999, "TempPass99"))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_personnel_create_enqueues_celery_task_when_email_provided(self):
+        self.client.force_login(self.dg)
+        with patch("auth_app.views.send_credentials_email_task.delay") as mock_delay:
+            res = self.client.post(
+                reverse("auth_app:personnel_create"),
+                {
+                    "first_name": "Awa",
+                    "last_name": "Traore",
+                    "email": "awa.traore@sanba.test",
+                    "telephone": "+226 70 00 00 00",
+                    "role": Role.SECRETAIRE,
+                    "is_active": "on",
+                },
+            )
+        self.assertEqual(res.status_code, 200)
+        created = User.objects.get(email="awa.traore@sanba.test")
+        mock_delay.assert_called_once()
+        args, kwargs = mock_delay.call_args
+        self.assertEqual(args[0], created.pk)
+        self.assertTrue(args[1])
+        self.assertTrue(kwargs["login_url"].endswith(reverse("auth_app:login")))
+        trigger = json.loads(res["HX-Trigger"])
+        self.assertEqual(trigger["showToast"]["type"], "success")
+        self.assertIn("e-mail", trigger["showToast"]["message"])
+
+    def test_personnel_create_skips_task_without_email(self):
+        self.client.force_login(self.dg)
+        with patch("auth_app.views.send_credentials_email_task.delay") as mock_delay:
+            res = self.client.post(
+                reverse("auth_app:personnel_create"),
+                {
+                    "first_name": "Paul",
+                    "last_name": "Zongo",
+                    "email": "",
+                    "telephone": "+226 70 00 00 01",
+                    "role": Role.EMPLOYE,
+                    "is_active": "on",
+                },
+            )
+        self.assertEqual(res.status_code, 200)
+        mock_delay.assert_not_called()
+
+    def test_personnel_create_survives_broker_failure(self):
+        self.client.force_login(self.dg)
+        with patch(
+            "auth_app.views.send_credentials_email_task.delay",
+            side_effect=ConnectionError("Redis down"),
+        ):
+            res = self.client.post(
+                reverse("auth_app:personnel_create"),
+                {
+                    "first_name": "Issa",
+                    "last_name": "Sawadogo",
+                    "email": "issa@sanba.test",
+                    "telephone": "+226 70 00 00 02",
+                    "role": Role.MAGASINIER,
+                    "is_active": "on",
+                },
+            )
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(User.objects.filter(email="issa@sanba.test").exists())
+        trigger = json.loads(res["HX-Trigger"])
+        self.assertEqual(trigger["showToast"]["type"], "warning")

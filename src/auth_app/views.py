@@ -1,12 +1,17 @@
 # auth_app/views.py
 import json
+import logging
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from .models import User, Role
 from .forms import PersonnelCreateForm, ChangeCredentialsForm
+from .tasks import send_credentials_email_task
+
+logger = logging.getLogger(__name__)
 
 
 def is_dg(user):
@@ -105,7 +110,28 @@ def personnel_create_htmx(request):
     form = PersonnelCreateForm(request.POST)
     if form.is_valid():
         user, raw_password = form.save()
-        # TODO : Envoyer user.username et raw_password par email via Celery
+        display_name = user.get_full_name() or user.username
+        if user.email:
+            login_url = request.build_absolute_uri(reverse("auth_app:login"))
+            try:
+                send_credentials_email_task.delay(user.pk, raw_password, login_url=login_url)
+                toast_msg = f"Compte créé pour {display_name} — identifiants envoyés par e-mail."
+                toast_type = "success"
+            except Exception as exc:
+                logger.warning(
+                    "Impossible de planifier l'envoi d'e-mail pour %s : %s",
+                    user.username,
+                    exc,
+                )
+                toast_msg = (
+                    f"Compte créé pour {display_name} "
+                    "(envoi e-mail asynchrone indisponible, transmettez les identifiants affichés)."
+                )
+                toast_type = "warning"
+        else:
+            toast_msg = f"Compte créé pour {display_name} (aucun e-mail renseigné)."
+            toast_type = "success"
+
         response = render(
             request,
             "partials/auth/personnel_table.html",
@@ -118,8 +144,8 @@ def personnel_create_htmx(request):
         response["HX-Trigger"] = json.dumps({
             "closeModal": True,
             "showToast": {
-                "type": "success",
-                "message": f"Compte créé pour {user.get_full_name() or user.username}.",
+                "type": toast_type,
+                "message": toast_msg,
             },
         })
         return response

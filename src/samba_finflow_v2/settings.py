@@ -53,6 +53,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'auth_app.middleware.ForceCredentialChangeMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -113,7 +114,7 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTH_USER_MODEL = "auth_app.User"
 
 LOGIN_URL = "auth_app:login"
-LOGIN_REDIRECT_URL = "auth_app:dg_dashboard"
+LOGIN_REDIRECT_URL = "directeur_app:dg_dashboard"
 LOGOUT_REDIRECT_URL = "auth_app:login"
 
 

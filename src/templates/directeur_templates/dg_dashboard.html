@@ -61,7 +61,7 @@
     <div class="flex flex-col flex-1 overflow-y-auto">
       <!-- Marque SANBA -->
       <div class="px-5 pt-5 pb-5 border-b border-white/[0.08] flex items-center justify-between gap-3">
-        <a href="{% url 'auth_app:dg_dashboard' %}" class="bg-white rounded-xl px-3 py-1.5 shadow-md inline-flex items-center">
+        <a href="{% url 'directeur_app:dg_dashboard' %}" class="bg-white rounded-xl px-3 py-1.5 shadow-md inline-flex items-center">
           <img
             src="{% static 'icons/Logo.png' %}"
             alt="SANBA Toiture"
@@ -89,7 +89,7 @@
           <ul class="space-y-1">
             <li>
               <a
-                href="{% url 'auth_app:dg_dashboard' %}"
+                href="{% url 'directeur_app:dg_dashboard' %}"
                 class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#a80f01] text-white text-sm font-semibold shadow-sm"
               >
                 <svg class="w-4.5 h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
@@ -205,16 +205,28 @@
             <p class="text-[11px] text-neutral-400 truncate">{{ request.user.get_role_display }}</p>
           </div>
         </div>
-        <a
-          href="{% url 'auth_app:logout' %}"
-          class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-[#a80f01]/80 transition-colors shrink-0"
-          title="Déconnexion"
-          aria-label="Se déconnecter"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
-          </svg>
-        </a>
+        <div class="flex items-center gap-1 shrink-0">
+          <a
+            href="{% url 'auth_app:change_credentials' %}"
+            class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition-colors"
+            title="Mes identifiants"
+            aria-label="Modifier mes identifiants"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>
+            </svg>
+          </a>
+          <a
+            href="{% url 'auth_app:logout' %}"
+            class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-[#a80f01]/80 transition-colors"
+            title="Déconnexion"
+            aria-label="Se déconnecter"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
+            </svg>
+          </a>
+        </div>
       </div>
     </div>
   </aside>

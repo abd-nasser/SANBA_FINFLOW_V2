@@ -1,19 +1,27 @@
 # auth_app/views.py
 import json
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from .models import User, Role
-from .forms import PersonnelCreateForm
+from .forms import PersonnelCreateForm, ChangeCredentialsForm
 
 
 def is_dg(user):
     return user.is_authenticated and user.is_dg
 
 
-def _personnel_context(extra=None):
+def _post_login_redirect(user):
+    if user.is_interne and user.must_change_credentials:
+        return redirect("auth_app:change_credentials")
+    if user.is_dg:
+        return redirect("directeur_app:dg_dashboard")
+    return redirect("auth_app:change_credentials")
+
+
+def get_personnel_context(extra=None):
     personnel = User.objects.exclude(role=Role.CLIENT).order_by("-created_at")
     ctx = {
         "personnel": personnel,
@@ -28,9 +36,12 @@ def _personnel_context(extra=None):
     return ctx
 
 
+_personnel_context = get_personnel_context
+
+
 def login_erp_view(request):
-    if request.user.is_authenticated:
-        return redirect("auth_app:dg_dashboard")
+    if request.user.is_authenticated and request.user.is_interne:
+        return _post_login_redirect(request.user)
 
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
@@ -38,7 +49,7 @@ def login_erp_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None and user.is_interne:
             login(request, user)
-            return redirect("auth_app:dg_dashboard")
+            return _post_login_redirect(user)
         messages.error(request, "Identifiants invalides ou accès non autorisé.")
 
     return render(request, "auth_templates/login.html")
@@ -50,10 +61,42 @@ def logout_view(request):
     return redirect("auth_app:login")
 
 
-@user_passes_test(is_dg)
-def dg_dashboard_view(request):
-    context = _personnel_context({"form": PersonnelCreateForm()})
-    return render(request, "directeur_templates/dg_dashboard.html", context)
+@login_required
+def change_credentials_view(request):
+    if not request.user.is_interne:
+        messages.error(request, "Accès réservé au personnel interne.")
+        return redirect("auth_app:login")
+
+    forced = request.user.must_change_credentials
+    if request.method == "POST":
+        form = ChangeCredentialsForm(request.user, request.POST)
+        if form.is_valid():
+            user, changes = form.save()
+            if changes["password_changed"]:
+                update_session_auth_hash(request, user)
+
+            if changes["username_changed"] and changes["password_changed"]:
+                msg = f"Identifiant (@{user.username}) et mot de passe mis à jour avec succès."
+            elif changes["username_changed"]:
+                msg = f"Votre identifiant a été mis à jour : @{user.username}."
+            else:
+                msg = "Votre mot de passe a été mis à jour avec succès."
+
+            messages.success(request, msg)
+            if changes["was_forced"] and user.is_dg:
+                return redirect("directeur_app:dg_dashboard")
+            return redirect("auth_app:change_credentials")
+    else:
+        form = ChangeCredentialsForm(request.user)
+
+    return render(
+        request,
+        "auth_templates/change_credentials.html",
+        {
+            "form": form,
+            "forced": forced,
+        },
+    )
 
 
 @user_passes_test(is_dg)

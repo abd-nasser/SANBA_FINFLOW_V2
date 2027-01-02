@@ -1,0 +1,524 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Clients — SANBA FinFlow v2{% endblock %}
+
+{% block extra_head %}
+<style>
+  :root {
+    --sanba-crimson: #a80f01;
+    --sanba-crimson-dark: #850c01;
+  }
+
+  .sanba-logo-img {
+    clip-path: inset(0 0 0 1%);
+    mix-blend-mode: multiply;
+  }
+
+  .sanba-input:focus {
+    border-color: var(--sanba-crimson);
+    box-shadow: 0 0 0 3px rgba(168, 15, 1, 0.10);
+  }
+
+  .sanba-btn-primary {
+    background-color: var(--sanba-crimson);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px -4px rgba(168, 15, 1, 0.45);
+  }
+
+  .sanba-btn-primary:hover:not(:disabled) {
+    background-color: var(--sanba-crimson-dark);
+  }
+
+  .htmx-request .htmx-indicator {
+    display: inline-flex !important;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div
+  x-data="clientManager()"
+  @close-modal.window="closeModal()"
+  @show-toast.window="showToast($event.detail)"
+  @keydown.escape.window="closeModal(); sidebarOpen = false"
+  class="min-h-screen bg-neutral-100/80 text-neutral-900 flex"
+>
+
+  <!-- Overlay mobile -->
+  <div
+    x-cloak
+    x-show="sidebarOpen"
+    x-transition.opacity
+    @click="sidebarOpen = false"
+    class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden"
+  ></div>
+
+  <!-- Sidebar anthracite -->
+  <aside
+    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    class="fixed inset-y-0 left-0 z-50 w-72 bg-neutral-950 text-white flex flex-col justify-between transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:z-auto border-r border-white/[0.06]"
+  >
+    <div class="flex flex-col flex-1 overflow-y-auto">
+      <div class="px-5 pt-5 pb-5 border-b border-white/[0.08] flex items-center justify-between gap-3">
+        <a
+          href="{% if request.user.is_dg %}{% url 'directeur_app:dg_dashboard' %}{% else %}{% url 'client_app:client_list' %}{% endif %}"
+          class="bg-white rounded-xl px-3 py-1.5 shadow-md inline-flex items-center"
+        >
+          <img
+            src="{% static 'icons/Logo.png' %}"
+            alt="SANBA Toiture"
+            class="h-8 w-auto object-contain sanba-logo-img select-none"
+          >
+        </a>
+        <button
+          type="button"
+          @click="sidebarOpen = false"
+          class="lg:hidden p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer"
+          aria-label="Fermer le menu"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 px-3.5 py-5 space-y-6" aria-label="Navigation principale">
+        {% if request.user.is_dg %}
+          <div>
+            <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
+              Direction
+            </p>
+            <ul class="space-y-1">
+              <li>
+                <a
+                  href="{% url 'directeur_app:dg_dashboard' %}"
+                  class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-neutral-300 hover:bg-white/[0.06] hover:text-white text-sm font-medium transition-colors"
+                >
+                  <svg class="w-4.5 h-4.5 shrink-0 text-neutral-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+                  </svg>
+                  <span>Vue d’ensemble</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="{% url 'directeur_app:dg_dashboard' %}#personnel-section"
+                  class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-neutral-300 hover:bg-white/[0.06] hover:text-white text-sm font-medium transition-colors"
+                >
+                  <svg class="w-4.5 h-4.5 shrink-0 text-neutral-400" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+                  </svg>
+                  <span>Équipe &amp; Rôles</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        {% endif %}
+
+        <div>
+          <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
+            Opérations
+          </p>
+          <ul class="space-y-1 text-sm">
+            <li>
+              <a
+                href="{% url 'client_app:client_list' %}"
+                class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#a80f01] text-white font-semibold shadow-sm"
+              >
+                <span class="flex items-center gap-3">
+                  <svg class="w-4.5 h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>
+                  </svg>
+                  <span>Clients</span>
+                </span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">{{ total_clients }}</span>
+              </a>
+            </li>
+            <li>
+              <div class="flex items-center justify-between px-3 py-2.5 rounded-xl text-neutral-500 cursor-not-allowed">
+                <span class="flex items-center gap-3">
+                  <svg class="w-4.5 h-4.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75"/>
+                  </svg>
+                  <span>Chantiers &amp; Contrats</span>
+                </span>
+                <span class="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/[0.06] text-neutral-400">Suivant</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Profil connecté -->
+    <div class="p-4 border-t border-white/[0.08]">
+      <div class="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          {% if request.user.photo_profil %}
+            <img src="{{ request.user.photo_profil.url }}" alt="{{ request.user.get_full_name|default:request.user.username }}" class="w-9 h-9 rounded-full object-cover shrink-0">
+          {% else %}
+            <div class="w-9 h-9 rounded-full {% if request.user.is_dg %}bg-[#a80f01]{% else %}bg-neutral-700{% endif %} text-white text-xs font-bold flex items-center justify-center shrink-0">
+              {{ request.user.first_name|slice:":1"|upper|default:request.user.username|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+            </div>
+          {% endif %}
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white truncate">{{ request.user.get_full_name|default:request.user.username }}</p>
+            <p class="text-[11px] text-neutral-400 truncate">{{ request.user.get_role_display }}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <a
+            href="{% url 'auth_app:change_credentials' %}"
+            class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition-colors"
+            title="Mes identifiants"
+            aria-label="Modifier mes identifiants"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/>
+            </svg>
+          </a>
+          <a
+            href="{% url 'auth_app:logout' %}"
+            class="p-2 rounded-lg text-neutral-400 hover:text-white hover:bg-[#a80f01]/80 transition-colors"
+            title="Déconnexion"
+            aria-label="Se déconnecter"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Zone principale -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          @click="sidebarOpen = true"
+          class="lg:hidden p-2 -ml-2 rounded-xl text-neutral-600 hover:bg-neutral-100 cursor-pointer"
+          aria-label="Ouvrir le menu"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+          </svg>
+        </button>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-400">
+            Référentiel commercial
+          </p>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-neutral-900 truncate">
+            Clients &amp; Portails client
+          </h1>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        @click="openCreateModal()"
+        class="sanba-btn-primary h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 transition-all cursor-pointer shrink-0"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
+        <span class="hidden sm:inline">Nouveau client</span>
+        <span class="sm:hidden">Ajouter</span>
+      </button>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for message in messages %}
+            <div class="rounded-xl border px-4 py-3 text-sm {% if message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% elif message.tags == 'warning' %}bg-amber-50 border-amber-200 text-amber-800{% else %}bg-red-50 border-red-200 text-red-700{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div id="client-credentials-banner"></div>
+
+      <!-- KPI Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 mb-7" aria-label="Indicateurs clients">
+        <div class="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total clients</p>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">
+            <span id="kpi-total-clients">{{ total_clients }}</span>
+          </p>
+          <p class="mt-1 text-xs text-neutral-400">Fiches enregistrées</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Avec portail</p>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">
+            <span id="kpi-total-portail">{{ total_avec_portail }}</span>
+          </p>
+          <p class="mt-1 text-xs text-neutral-400">Accès lecture seule</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Sans compte</p>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">
+            <span id="kpi-total-sans-compte">{{ total_sans_compte }}</span>
+          </p>
+          <p class="mt-1 text-xs text-neutral-400">Activables à tout moment</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-xs">
+          <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Professionnels</p>
+          <p class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">
+            <span id="kpi-total-pro">{{ total_pro }}</span>
+          </p>
+          <p class="mt-1 text-xs text-neutral-400">BTP, architectes &amp; sociétés</p>
+        </div>
+      </section>
+
+      <!-- Table clients -->
+      <section class="rounded-2xl bg-white border border-neutral-200/80 shadow-xs overflow-hidden">
+        <div class="px-5 sm:px-6 py-5 border-b border-neutral-200 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-neutral-900">
+                Répertoire clients
+              </h2>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-100 border border-neutral-200 text-xs font-bold text-neutral-700">
+                <span id="client-count-pill">{{ total_clients }}</span>
+              </span>
+            </div>
+
+            <div class="inline-flex items-center rounded-xl bg-neutral-100 p-1 border border-neutral-200/70">
+              <button
+                type="button"
+                @click="portalFilter = 'all'"
+                :class="portalFilter === 'all' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-800'"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              >
+                Tous
+              </button>
+              <button
+                type="button"
+                @click="portalFilter = 'with'"
+                :class="portalFilter === 'with' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-800'"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              >
+                Avec compte
+              </button>
+              <button
+                type="button"
+                @click="portalFilter = 'without'"
+                :class="portalFilter === 'without' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-500 hover:text-neutral-800'"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              >
+                Sans compte
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-neutral-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+              </svg>
+              <input
+                type="search"
+                x-model="search"
+                placeholder="Rechercher par nom, téléphone, e-mail ou @identifiant…"
+                class="sanba-input w-full h-10 rounded-xl border border-neutral-300 bg-neutral-50/60 focus:bg-white pl-10 pr-4 text-sm placeholder:text-neutral-400 focus:outline-none transition-all"
+              >
+            </div>
+
+            <select
+              x-model="typeFilter"
+              class="sanba-input h-10 sm:w-64 rounded-xl border border-neutral-300 bg-neutral-50/60 focus:bg-white px-3.5 text-sm font-medium text-neutral-700 focus:outline-none transition-all cursor-pointer"
+              aria-label="Filtrer par profil client"
+            >
+              <option value="">Tous les profils</option>
+              {% for code, label in types_client %}
+                <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div id="client-table-container">
+          {% include "partials/client/client_table.html" %}
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modale Création / Édition -->
+  <div
+    x-cloak
+    x-show="modalOpen"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="modalTitle"
+  >
+    <div x-show="modalOpen" x-transition.opacity @click="closeModal()" class="fixed inset-0 bg-neutral-950/60 backdrop-blur-[2px]"></div>
+
+    <div
+      x-show="modalOpen"
+      x-transition:enter="transition ease-out duration-200"
+      x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+      x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+      x-transition:leave="transition ease-in duration-150"
+      x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+      x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+      class="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-neutral-200 overflow-hidden"
+    >
+      <div class="px-6 py-4 bg-neutral-950 text-white flex items-center justify-between gap-4 border-b-2 border-[#a80f01]">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400">Référentiel clients</p>
+          <h3 class="text-base font-bold text-white" x-text="modalTitle"></h3>
+        </div>
+        <button
+          type="button"
+          @click="closeModal()"
+          class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          aria-label="Fermer la fenêtre"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-form-body" class="p-6 max-h-[80vh] overflow-y-auto">
+        {% include "partials/client/client_form.html" %}
+      </div>
+
+      <template id="create-client-form-template">
+        {% include "partials/client/client_form.html" %}
+      </template>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div
+    x-cloak
+    x-show="toast.visible"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0 translate-y-3"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100 translate-y-0"
+    x-transition:leave-end="opacity-0 translate-y-3"
+    class="fixed bottom-5 right-5 z-[60] max-w-sm"
+    role="status"
+    aria-live="polite"
+  >
+    <div
+      :class="{
+        'bg-neutral-950 border-emerald-500/50 text-white': toast.type === 'success',
+        'bg-neutral-950 border-amber-500/50 text-white': toast.type === 'warning',
+        'bg-red-700 border-red-400/50 text-white': toast.type === 'error'
+      }"
+      class="flex items-center gap-3 rounded-xl border px-4 py-3 shadow-xl text-sm font-medium"
+    >
+      <span
+        :class="{
+          'bg-emerald-400': toast.type === 'success',
+          'bg-amber-400': toast.type === 'warning',
+          'bg-white': toast.type === 'error'
+        }"
+        class="w-2 h-2 rounded-full shrink-0"
+      ></span>
+      <span x-text="toast.message"></span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("htmx:beforeSwap", function (event) {
+    if (event.detail.xhr && event.detail.xhr.status === 422) {
+      event.detail.shouldSwap = true;
+      event.detail.isError = false;
+      const modalBody = document.getElementById("modal-form-body");
+      if (modalBody) event.detail.target = modalBody;
+    }
+  });
+
+  document.addEventListener("closeModal", function () {
+    window.dispatchEvent(new CustomEvent("close-modal"));
+  });
+
+  document.addEventListener("showToast", function (event) {
+    window.dispatchEvent(new CustomEvent("show-toast", { detail: event.detail }));
+  });
+
+  function clientManager() {
+    return {
+      sidebarOpen: false,
+      modalOpen: false,
+      modalTitle: "Nouveau client",
+      search: "",
+      typeFilter: "",
+      portalFilter: "all",
+      toast: { visible: false, type: "success", message: "" },
+      toastTimer: null,
+
+      openCreateModal() {
+        this.modalTitle = "Nouveau client";
+        const body = document.getElementById("modal-form-body");
+        const tpl = document.getElementById("create-client-form-template");
+        if (body && tpl) {
+          body.innerHTML = tpl.innerHTML;
+          if (window.htmx) window.htmx.process(body);
+        }
+        this.modalOpen = true;
+      },
+
+      openEditModal(title) {
+        this.modalTitle = title || "Modifier le client";
+        this.modalOpen = true;
+      },
+
+      closeModal() {
+        this.modalOpen = false;
+      },
+
+      matchesRow(el) {
+        const q = this.search.trim().toLowerCase();
+        const hay = el.dataset.search || "";
+        const type = el.dataset.type || "";
+        const portal = el.dataset.portal || "";
+
+        if (q && !hay.includes(q)) return false;
+        if (this.typeFilter && type !== this.typeFilter) return false;
+        if (this.portalFilter !== "all" && portal !== this.portalFilter) return false;
+        return true;
+      },
+
+      showToast(detail) {
+        if (!detail) return;
+        this.toast = {
+          visible: true,
+          type: detail.type || "success",
+          message: detail.message || "",
+        };
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+          this.toast.visible = false;
+        }, 4200);
+      },
+
+      async copyText(value, msg) {
+        try {
+          await navigator.clipboard.writeText(value);
+          this.showToast({ type: "success", message: msg || "Copié dans le presse-papiers." });
+        } catch (_) {
+          this.showToast({ type: "warning", message: "Copie automatique impossible." });
+        }
+      },
+    };
+  }
+</script>
+{% endblock %}

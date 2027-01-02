@@ -19,10 +19,14 @@ def is_dg(user):
 
 
 def _post_login_redirect(user):
-    if user.is_interne and user.must_change_credentials:
+    if user.must_change_credentials:
         return redirect("auth_app:change_credentials")
     if user.is_dg:
         return redirect("directeur_app:dg_dashboard")
+    if user.role == Role.CLIENT:
+        return redirect("client_app:client_dashboard")
+    if user.role == Role.SECRETAIRE:
+        return redirect("client_app:client_list")
     return redirect("auth_app:change_credentials")
 
 
@@ -45,14 +49,14 @@ _personnel_context = get_personnel_context
 
 
 def login_erp_view(request):
-    if request.user.is_authenticated and request.user.is_interne:
+    if request.user.is_authenticated:
         return _post_login_redirect(request.user)
 
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
         user = authenticate(request, username=username, password=password)
-        if user is not None and user.is_interne:
+        if user is not None:
             login(request, user)
             return _post_login_redirect(user)
         messages.error(request, "Identifiants invalides ou accès non autorisé.")
@@ -68,10 +72,6 @@ def logout_view(request):
 
 @login_required
 def change_credentials_view(request):
-    if not request.user.is_interne:
-        messages.error(request, "Accès réservé au personnel interne.")
-        return redirect("auth_app:login")
-
     forced = request.user.must_change_credentials
     if request.method == "POST":
         form = ChangeCredentialsForm(request.user, request.POST)
@@ -88,8 +88,8 @@ def change_credentials_view(request):
                 msg = "Votre mot de passe a été mis à jour avec succès."
 
             messages.success(request, msg)
-            if changes["was_forced"] and user.is_dg:
-                return redirect("directeur_app:dg_dashboard")
+            if changes["was_forced"]:
+                return _post_login_redirect(user)
             return redirect("auth_app:change_credentials")
     else:
         form = ChangeCredentialsForm(request.user)

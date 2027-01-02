@@ -7,6 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('auth_app.urls', namespace='auth_app')),
     path('dg/', include('directeur_app.urls', namespace='directeur_app')),
+    path('clients/', include('client_app.urls', namespace='client_app')),
 ]
 
 

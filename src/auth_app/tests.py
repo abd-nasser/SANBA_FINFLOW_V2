@@ -101,7 +101,7 @@ class ChangeCredentialsTests(TestCase):
             },
             follow=True,
         )
-        self.assertRedirects(res, self.credentials_url)
+        self.assertRedirects(res, reverse("client_app:client_list"))
         self.secretaire.refresh_from_db()
         self.assertEqual(self.secretaire.username, "awa.diallo")
         self.assertFalse(self.secretaire.must_change_credentials)
@@ -133,7 +133,7 @@ class ChangeCredentialsTests(TestCase):
             self.login_url,
             {"username": self.secretaire.username, "password": self.temp_password},
         )
-        self.assertRedirects(res, self.credentials_url)
+        self.assertRedirects(res, reverse("client_app:client_list"))
 
     def test_voluntary_username_only_change(self):
         self.client.force_login(self.dg)
@@ -217,10 +217,11 @@ class ChangeCredentialsTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn("correspondent", res.context["form"].errors["new_password2"][0])
 
-    def test_rejects_client_user(self):
+    def test_client_user_can_access_change_credentials(self):
         self.client.force_login(self.client_user)
         res = self.client.get(self.credentials_url)
-        self.assertRedirects(res, self.login_url)
+        self.assertEqual(res.status_code, 200)
+        self.assertTemplateUsed(res, "auth_templates/change_credentials.html")
 
     def test_dg_dashboard_contains_credentials_link(self):
         self.client.force_login(self.dg)

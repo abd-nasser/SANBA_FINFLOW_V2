@@ -7,8 +7,9 @@ from django.urls import NoReverseMatch, reverse
 
 class ForceCredentialChangeMiddleware:
     """
-    Redirige tout utilisateur interne authentifié ayant `must_change_credentials=True`
-    vers la page de changement d'identifiants avant d'accéder à l'ERP.
+    Redirige tout utilisateur authentifié (interne ou portail client) ayant
+    `must_change_credentials=True` vers la page de changement d'identifiants
+    avant d'accéder au reste de la plateforme.
     """
 
     def __init__(self, get_response):
@@ -36,7 +37,6 @@ class ForceCredentialChangeMiddleware:
         if (
             user is not None
             and user.is_authenticated
-            and getattr(user, "is_interne", False)
             and getattr(user, "must_change_credentials", False)
         ):
             path = request.path_info
